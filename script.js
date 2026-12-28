@@ -167,3 +167,99 @@ if (contactForm) {
     });
 
 }
+
+                // GSAP Animations
+gsap.registerPlugin(ScrollTrigger);
+
+// Visitors who turn on "reduce motion" get the page without these animations
+gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
+    // Hero entrance, starts as the preloader fades
+    gsap.timeline({ delay: 1.5, defaults: { duration: 0.9, ease: "power3.out", clearProps: "all" } })
+        .from(".availability, .hero-intro", { y: 25, autoAlpha: 0, stagger: 0.1 })
+        .from(".hero h1", { y: 70, autoAlpha: 0 }, "-=0.6")
+        .from(".hero h2, .hero-description, .hero-actions, .hero-socials", { y: 30, autoAlpha: 0, stagger: 0.12 }, "-=0.6")
+        .from(".hero-right", { autoAlpha: 0, duration: 1.2 }, 0.2)
+        .from(".floating-tag", { scale: 0.7, autoAlpha: 0, stagger: 0.15, ease: "back.out(1.7)" }, "-=0.5");
+
+    // Reveal on scroll
+    const reveal = (targets, trigger, vars = {}) => {
+        gsap.utils.toArray(trigger).forEach((section) => {
+            const items = section.matches(targets) ? [section] : section.querySelectorAll(targets);
+            if (!items.length) return;
+            gsap.from(items, {
+                y: 50, autoAlpha: 0, duration: 0.9, stagger: 0.12, ease: "power3.out",
+                clearProps: "transform,opacity,visibility",
+                scrollTrigger: { trigger: section, start: "top 85%", once: true },
+                ...vars,
+            });
+        });
+    };
+
+    reveal(".section-label", ".section-label");
+    reveal(".section-heading > *", ".section-heading");
+    reveal(".about-heading, .about-content", ".about-layout");
+    reveal(".stat-box", ".about-stats");
+    reveal(".skill-card", ".skills-grid", { scale: 0.94 });
+    reveal(".project-preview, .project-details", ".project-item");
+    reveal(".contact-small, .contact h2, .contact-description", ".contact");
+    reveal(".contact-form", ".contact-form");
+
+    // Parallax on the hero glows while scrolling
+    gsap.to(".glow-one", { yPercent: 40, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
+    gsap.to(".glow-two", { yPercent: -35, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
+
+    // 3D tilt on project previews (mouse only)
+    if (window.matchMedia("(pointer: fine)").matches) {
+        gsap.utils.toArray(".project-preview").forEach((card) => {
+            const tilt = (x, y) => gsap.to(card, { rotationY: x * 12, rotationX: y * -12, transformPerspective: 900, duration: 0.5, ease: "power2.out", overwrite: "auto" });
+            card.addEventListener("pointermove", (e) => {
+                const box = card.getBoundingClientRect();
+                tilt((e.clientX - box.left) / box.width - 0.5, (e.clientY - box.top) / box.height - 0.5);
+            });
+            card.addEventListener("pointerleave", () => tilt(0, 0));
+        });
+    }
+
+    // Count up the About numbers
+    gsap.utils.toArray(".stat-box h3").forEach((heading) => {
+        const node = heading.firstChild;
+        const end = node && node.nodeType === 3 ? Number(node.textContent.trim()) : NaN;
+        if (!Number.isFinite(end)) return;
+        const counter = { value: 0 };
+        gsap.to(counter, {
+            value: end, duration: 1.8, ease: "power2.out",
+            scrollTrigger: { trigger: heading, start: "top 85%", once: true },
+            onUpdate: () => { node.textContent = Math.round(counter.value); },
+        });
+    });
+
+    if (window.matchMedia("(pointer: fine)").matches) {
+        // Glow that follows the mouse
+        const glow = document.createElement("div");
+        glow.className = "cursor-glow";
+        document.body.appendChild(glow);
+        const moveX = gsap.quickTo(glow, "x", { duration: 0.5 });
+        const moveY = gsap.quickTo(glow, "y", { duration: 0.5 });
+        window.addEventListener("pointermove", (e) => { moveX(e.clientX); moveY(e.clientY); });
+
+        // Spotlight inside skill cards
+        gsap.utils.toArray(".skill-card").forEach((card) => {
+            card.addEventListener("pointermove", (e) => {
+                const box = card.getBoundingClientRect();
+                card.style.setProperty("--x", `${e.clientX - box.left}px`);
+                card.style.setProperty("--y", `${e.clientY - box.top}px`);
+            });
+        });
+
+        // Magnetic buttons
+        gsap.utils.toArray(".btn-primary, .btn-outline, .nav-contact").forEach((button) => {
+            button.addEventListener("pointermove", (e) => {
+                const box = button.getBoundingClientRect();
+                button.style.translate = `${(e.clientX - box.left - box.width / 2) * 0.12}px ${(e.clientY - box.top - box.height / 2) * 0.25}px`;
+            });
+            button.addEventListener("pointerleave", () => { button.style.translate = ""; });
+        });
+    }
+});
+
+window.addEventListener("load", () => ScrollTrigger.refresh());
